@@ -453,3 +453,15 @@
  	d88_hdr.size(trkptr);
  	memcpy(buffer, &d88_hdr, sizeof(d88_hdr_t));
  	return true;
+--- a/src/vm/mb8877.cpp
++++ b/src/vm/mb8877.cpp
+@@ -731,7 +731,8 @@
+ 			status = status_tmp & ~(FDC_ST_BUSY | FDC_ST_DRQ);
+ 			cmdtype = 0;
+ 			set_irq(true);
+-		} else if(status_tmp & FDC_ST_WRITEFAULT) {
++		// write fault shares bit 5 with record type: a read of a deleted-mark sector must not end here
++		} else if((status_tmp & FDC_ST_WRITEFAULT) && cmdtype != FDC_CMD_RD_SEC && cmdtype != FDC_CMD_RD_MSEC) {
+ #ifdef _FDC_DEBUG_LOG
+ 			this->out_debug_log(_T("FDC\tWRITE PROTECTED\n"));
+ #endif

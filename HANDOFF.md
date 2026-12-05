@@ -1,6 +1,6 @@
 # eX1 (Sharp X1 family) macOS/SDL2 port — session handoff
 
-Updated 2026-10-27 (HFE support session; previous: 2026-08-29 publishing prep). Previous handoff (menu/UI HiDPI
+Updated 2026-12-06 (deleted-mark FDC fix; previous: 2026-10-27 HFE support, 2026-08-29 publishing prep). Previous handoff (menu/UI HiDPI
 bugs) is fully resolved; see git history and the notes at the bottom.
 
 ## Current state: WORKS
@@ -116,6 +116,33 @@ Headless verification: `EX1_AUTOSHOT=/tmp/x.bmp ./ex1turbo` (framebuffer after
   with `-D_FDC_DEBUG_LOG` and `this->out_debug_log(` -> `fprintf(stderr, `.
   `EX1_AUTOSHOT_FRAMES=<n>` (new, default 300) sets the autoshot frame.
 - Result: the sample boots to the game's credits screen in ~60 s.
+
+## FDC: read of a deleted-mark sector (2026-12-06 session)
+
+- Bug (upstream `src/vm/mb8877.cpp`, `EVENT_SEARCH`): `FDC_ST_WRITEFAULT` and
+  `FDC_ST_RECTYPE` are both bit 5 of the status register. `search_sector()`
+  returns `FDC_ST_RECTYPE` for a sector with a deleted data mark, and the
+  write-fault branch then ended the READ at once ("WRITE PROTECTED" in the FDC
+  log): no data transferred, final status 0x20.
+- Fix: that branch is skipped for `FDC_CMD_RD_SEC` / `FDC_CMD_RD_MSEC`. Write
+  sector never reaches it (`cmd_writedata` masks the bit off) and write track /
+  format on a protected disk still do. `mb8877.cpp` is now a git-tracked core
+  edit; its hunk is appended to the core-vs-upstream patch.
+- Found with a KryoFlux dump of a protected X1 title: every track carries an
+  extra sector with ID FF/FF/FF/FF, deleted mark and bad data CRC, starting
+  ~52 bytes before the index (16 normal sectors per track have N=5 in the ID
+  but 256 bytes of data). The loader reads the FF sector on T1 side 1 after
+  the title menu; with the bug it rebooted to the IPL in a loop, with the fix
+  it loads the game.
+- `hfe2d88.py` (still untracked) now also takes a KryoFlux stream folder
+  (`trackNN.S.raw`): own flux PLL, a sector running past the index reads on
+  into the next revolution, and a second revolution supplies a retry / weak-bit
+  mask. Use it instead of `hxcfe -conv:NEC_D88`, which sizes N=5 sectors as
+  4096 bytes. `--selftest` checks the KryoFlux path.
+- Trace recipe used: the `-D_FDC_DEBUG_LOG` copy of `mb8877.cpp` from the HFE
+  section, plus a scratch copy of `main.cpp` that calls
+  `osd->on_sdl_key(SDL_SCANCODE_3, ...)` at a frame given by an env var.
+  Neither is in the repo.
 
 ## Known rough edges / possible next steps
 

@@ -134,7 +134,7 @@ Headless verification: `EX1_AUTOSHOT=/tmp/x.bmp ./ex1turbo` (framebuffer after
   but 256 bytes of data). The loader reads the FF sector on T1 side 1 after
   the title menu; with the bug it rebooted to the IPL in a loop, with the fix
   it loads the game.
-- `hfe2d88.py` (still untracked) now also takes a KryoFlux stream folder
+- `hfe2d88.py` (tracked since this session) now also takes a KryoFlux stream folder
   (`trackNN.S.raw`): own flux PLL, a sector running past the index reads on
   into the next revolution, and a second revolution supplies a retry / weak-bit
   mask. Use it instead of `hxcfe -conv:NEC_D88`, which sizes N=5 sectors as

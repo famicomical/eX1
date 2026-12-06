@@ -82,6 +82,9 @@ cd build && ./ex1turbo              # boots the IPL ("looking for a program from
   addition to the upstream formats (`.d88`, `.2d`, `.td0`, `.dsk`, ...). The
   MFM bitstream is decoded at mount time, keeping bad-CRC and oversized
   sectors and HFEv3 weak-bit (RAND) regions, so copy-protected dumps load.
+- `hfe2d88.py` is a standalone Python 3 converter to D88 for use outside the
+  emulator: `python3 hfe2d88.py image.hfe out.d88`, or pass a folder of
+  KryoFlux stream files (`trackNN.S.raw`). MFM only; `--selftest` checks it.
 - The menu bar mirrors the Windows build: Control (reset, CPU speed,
   save/load state), FD0–FD3, CMT, HD, Device, Sound, Screen.
 - File dialogs are native macOS panels.

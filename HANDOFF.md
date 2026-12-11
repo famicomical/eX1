@@ -144,6 +144,27 @@ Headless verification: `EX1_AUTOSHOT=/tmp/x.bmp ./ex1turbo` (framebuffer after
   `osd->on_sdl_key(SDL_SCANCODE_3, ...)` at a frame given by an env var.
   Neither is in the repo.
 
+## PCG write in the frame of a CRTC mode change (2026-12-11 session)
+
+- Bug (upstream `src/vm/x1/display.cpp`, `get_cur_code_line()`): a PCG write
+  (ports 0x15xx-0x17xx) picks its character from the beam position, computed
+  from `hz_total`, `hz_disp`, `vt_disp`, `ch_height` and `st_addr`. Those
+  members are refreshed from the CRTC registers only once per frame in
+  `event_frame()`. A program that reprograms the CRTC and defines a PCG
+  character before the next frame starts had the character looked up with the
+  old geometry.
+- Fix: `get_cur_code_line()` reads the five values from `regs[]` itself
+  (locals of the same names). Drawing still uses the per-frame members.
+  `display.cpp` is now a git-tracked core edit; its hunk is appended to the
+  core-vs-upstream patch.
+- Found with a Hudson tape game that does WIDTH 80 and then
+  defines character 0x92 on hidden text row 25 during vblank, one raster per
+  byte. The first plane written (blue) used 40 * 25 + 7 = 0x3EF instead of
+  80 * 25 + 14 = 0x7DE and landed on character 0x20, so every blank
+  double-width PCG cell showed a blue wedge. Red and green came a frame later
+  and were right.
+- Verified: the game's blank PCG cells are black with the fix.
+
 ## Known rough edges / possible next steps
 
 - Published: https://github.com/famicomical/eX1 (public, branch `main`).

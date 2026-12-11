@@ -465,3 +465,21 @@
  #ifdef _FDC_DEBUG_LOG
  			this->out_debug_log(_T("FDC\tWRITE PROTECTED\n"));
  #endif
+--- a/src/vm/x1/display.cpp
++++ b/src/vm/x1/display.cpp
+@@ -731,6 +731,15 @@
+ #else
+ 	#define ht_clock 250
+ #endif
++	// read the crtc geometry live: the members of the same name are latched once
++	// per frame for drawing, so a pcg access in the frame that reprograms the crtc
++	// (WIDTH 40 -> 80) would pick its character with the old geometry
++	int ch_height = (regs[9] & 0x1f) + 1;
++	int hz_total = regs[0] + 1;
++	int hz_disp = regs[1];
++	int vt_disp = regs[6] & 0x7f;
++	int st_addr = (regs[12] << 8) | regs[13];
++	
+ 	int clock = get_passed_clock(vblank_clock);
+ 	int vt_line = vt_disp * ch_height + (int)(clock / ht_clock);
+ 	
